@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rock Paper Scissors</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4c1d95 100%);
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px;
+    overflow-x: hidden;
+  }
+
+  h1 {
+    font-size: clamp(28px, 6vw, 48px);
+    margin-bottom: 4px;
+    background: linear-gradient(90deg, #f472b6, #facc15, #34d399);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-align: center;
+  }
+
+  .subtitle { opacity: 0.7; margin-bottom: 24px; font-size: 14px; }
+
+  .scoreboard {
+    display: flex;
+    gap: 32px;
+    margin-bottom: 28px;
+    background: rgba(255,255,255,0.08);
+    padding: 14px 32px;
+    border-radius: 16px;
+    backdrop-filter: blur(8px);
+  }
+  .score-block { text-align: center; }
+  .score-block .label { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; }
+  .score-block .value { font-size: 36px; font-weight: 700; }
+
+  .arena {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(20px, 8vw, 90px);
+    margin-bottom: 18px;
+    min-height: 180px;
+  }
+
+  .hand {
+    font-size: clamp(70px, 16vw, 120px);
+    filter: drop-shadow(0 8px 16px rgba(0,0,0,0.4));
+    transition: transform 0.2s;
+  }
+  /* player hand is mirrored so the two "fists" face each other */
+  #playerHand { transform: scaleX(-1); }
+
+  .shaking { animation: shake 0.45s ease-in-out infinite; }
+  @keyframes shake {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    25%      { transform: translateY(-22px) rotate(-8deg); }
+    75%      { transform: translateY(0) rotate(0deg); }
+  }
+  /* mirrored variant for the player hand while shaking */
+  .shaking.mirror { animation: shakeMirror 0.45s ease-in-out infinite; }
+  @keyframes shakeMirror {
+    0%, 100% { transform: scaleX(-1) translateY(0) rotate(0deg); }
+    25%      { transform: scaleX(-1) translateY(-22px) rotate(8deg); }
+    75%      { transform: scaleX(-1) translateY(0) rotate(0deg); }
+  }
+
+  .reveal { animation: pop 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.4); }
+  @keyframes pop {
+    0%   { transform: scale(0.4); }
+    60%  { transform: scale(1.25); }
+    100% { transform: scale(1); }
+  }
+  .reveal.mirror { animation: popMirror 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.4); }
+  @keyframes popMirror {
+    0%   { transform: scaleX(-1) scale(0.4); }
+    60%  { transform: scaleX(-1) scale(1.25); }
+    100% { transform: scaleX(-1) scale(1); }
+  }
+
+  .vs {
+    font-size: 24px;
+    font-weight: 700;
+    opacity: 0.5;
+    align-self: center;
+  }
+
+  .result {
+    font-size: clamp(22px, 5vw, 34px);
+    font-weight: 700;
+    height: 44px;
+    margin-bottom: 20px;
+    text-align: center;
+    transition: color 0.3s;
+  }
+  .result.win  { color: #34d399; }
+  .result.lose { color: #f87171; }
+  .result.draw { color: #facc15; }
+  .result.pop  { animation: pop 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.4); }
+
+  .choices {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .choice-btn {
+    font-size: 48px;
+    width: 96px;
+    height: 96px;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 50%;
+    background: rgba(255,255,255,0.07);
+    cursor: pointer;
+    transition: transform 0.15s, background 0.2s, border-color 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .choice-btn:hover:not(:disabled) {
+    transform: translateY(-6px) scale(1.08);
+    background: rgba(255,255,255,0.18);
+    border-color: #facc15;
+  }
+  .choice-btn:active:not(:disabled) { transform: scale(0.95); }
+  .choice-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .reset-btn {
+    margin-top: 28px;
+    padding: 10px 24px;
+    font-size: 14px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .reset-btn:hover { background: rgba(255,255,255,0.28); }
+
+  .labels {
+    display: flex;
+    justify-content: center;
+    gap: clamp(40px, 18vw, 200px);
+    margin-bottom: 8px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    opacity: 0.6;
+  }
+</style>
+</head>
+<body>
+  <h1>Rock · Paper · Scissors</h1>
+  <p class="subtitle">First to feel lucky wins. Pick your weapon!</p>
+
+  <div class="scoreboard">
+    <div class="score-block">
+      <div class="label">You</div>
+      <div class="value" id="playerScore">0</div>
+    </div>
+    <div class="score-block">
+      <div class="label">Draws</div>
+      <div class="value" id="drawScore">0</div>
+    </div>
+    <div class="score-block">
+      <div class="label">CPU</div>
+      <div class="value" id="cpuScore">0</div>
+    </div>
+  </div>
+
+  <div class="labels">
+    <span>You</span>
+    <span>CPU</span>
+  </div>
+
+  <div class="arena">
+    <div class="hand" id="playerHand">✊</div>
+    <div class="vs">VS</div>
+    <div class="hand" id="cpuHand">✊</div>
+  </div>
+
+  <div class="result" id="result">Choose to begin</div>
+
+  <div class="choices">
+    <button class="choice-btn" data-choice="rock"     title="Rock">✊</button>
+    <button class="choice-btn" data-choice="paper"    title="Paper">✋</button>
+    <button class="choice-btn" data-choice="scissors" title="Scissors">✌️</button>
+  </div>
+
+  <button class="reset-btn" id="resetBtn">Reset score</button>
+
+<script>
+  const EMOJI = { rock: "✊", paper: "✋", scissors: "✌️" };
+  const CHOICES = ["rock", "paper", "scissors"];
+  // what each choice beats
+  const BEATS = { rock: "scissors", paper: "rock", scissors: "paper" };
+
+  const playerHand = document.getElementById("playerHand");
+  const cpuHand    = document.getElementById("cpuHand");
+  const resultEl   = document.getElementById("result");
+  const buttons    = document.querySelectorAll(".choice-btn");
+
+  let scores = { player: 0, cpu: 0, draw: 0 };
+  let busy = false;
+
+  function setHand(el, choice, mirror) {
+    el.textContent = EMOJI[choice];
+    el.classList.remove("reveal", "mirror");
+    // force reflow so the animation re-triggers
+    void el.offsetWidth;
+    el.classList.add("reveal");
+    if (mirror) el.classList.add("mirror");
+  }
+
+  function play(playerChoice) {
+    if (busy) return;
+    busy = true;
+    buttons.forEach(b => b.disabled = true);
+
+    const cpuChoice = CHOICES[Math.floor(Math.random() * 3)];
+
+    // reset to fists and start shaking
+    resultEl.textContent = "...";
+    resultEl.className = "result";
+    playerHand.textContent = "✊";
+    cpuHand.textContent = "✊";
+    playerHand.className = "hand shaking mirror";
+    cpuHand.className = "hand shaking";
+
+    // after the shake, reveal the picks
+    setTimeout(() => {
+      playerHand.className = "hand";
+      cpuHand.className = "hand";
+      setHand(playerHand, playerChoice, true);
+      setHand(cpuHand, cpuChoice, false);
+
+      const outcome = decide(playerChoice, cpuChoice);
+      showResult(outcome, playerChoice, cpuChoice);
+
+      busy = false;
+      buttons.forEach(b => b.disabled = false);
+    }, 1000);
+  }
+
+  function decide(player, cpu) {
+    if (player === cpu) return "draw";
+    return BEATS[player] === cpu ? "win" : "lose";
+  }
+
+  function showResult(outcome, player, cpu) {
+    if (outcome === "win") {
+      scores.player++;
+      resultEl.textContent = `You win! ${cap(player)} beats ${cpu}.`;
+    } else if (outcome === "lose") {
+      scores.cpu++;
+      resultEl.textContent = `You lose! ${cap(cpu)} beats ${player}.`;
+    } else {
+      scores.draw++;
+      resultEl.textContent = "It's a draw!";
+    }
+    resultEl.className = `result ${outcome === "win" ? "win" : outcome === "lose" ? "lose" : "draw"} pop`;
+    updateScores();
+  }
+
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  function updateScores() {
+    document.getElementById("playerScore").textContent = scores.player;
+    document.getElementById("cpuScore").textContent = scores.cpu;
+    document.getElementById("drawScore").textContent = scores.draw;
+  }
+
+  buttons.forEach(btn => {
+    btn.addEventListener("click", () => play(btn.dataset.choice));
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    scores = { player: 0, cpu: 0, draw: 0 };
+    updateScores();
+    resultEl.textContent = "Choose to begin";
+    resultEl.className = "result";
+    playerHand.textContent = "✊";
+    cpuHand.textContent = "✊";
+    playerHand.className = "hand";
+    cpuHand.className = "hand";
+  });
+
+  // keyboard shortcuts: r / p / s
+  document.addEventListener("keydown", e => {
+    const map = { r: "rock", p: "paper", s: "scissors" };
+    if (map[e.key]) play(map[e.key]);
+  });
+</script>
+</body>
+</html>
